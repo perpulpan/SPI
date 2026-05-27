@@ -29,6 +29,25 @@ body {
 h1 { font-size: 24px; margin: 8px 0 16px; font-weight: 700; }
 h2 { font-size: 18px; margin: 20px 0 12px; font-weight: 600; color: #444; }
 
+/* Sticky top header for sub-screens */
+.top-header {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 16px;
+  margin: -16px -16px 12px -16px;
+  position: sticky; top: 0; z-index: 10;
+  background: rgba(245, 245, 247, 0.92);
+  backdrop-filter: saturate(180%) blur(12px);
+  -webkit-backdrop-filter: saturate(180%) blur(12px);
+  border-bottom: 1px solid #e5e7eb;
+}
+.top-header .back-btn-top {
+  width: auto; padding: 6px 12px; font-size: 14px;
+  background: transparent; color: #3b82f6;
+  border: none; font-weight: 500;
+}
+.top-header .back-btn-top:active { background: rgba(59,130,246,0.1); }
+.top-header h1 { margin: 0; font-size: 18px; flex: 1; }
+
 /* Stats */
 .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 20px; }
 .stat {
@@ -111,7 +130,15 @@ textarea {
 .list-item {
   background: white; padding: 12px 16px; border-radius: 10px; margin-bottom: 8px;
   border-left: 4px solid #e5e7eb;
+  display: flex; align-items: center; gap: 12px;
 }
+.list-item .li-content { flex: 1; min-width: 0; }
+.list-item .li-delete {
+  width: auto; padding: 6px 12px; font-size: 12px;
+  background: white; color: #ef4444; border: 1px solid #fecaca;
+  flex-shrink: 0; font-weight: 600;
+}
+.list-item .li-delete:active { background: #fef2f2; }
 .list-item.status-weak { border-left-color: #ef4444; }
 .list-item.status-mastered { border-left-color: #10b981; }
 .list-item.status-unseen { border-left-color: #9ca3af; }
@@ -161,6 +188,10 @@ textarea {
 
   <!-- ===== Study ===== -->
   <div id="screen-study" class="screen hidden">
+    <div class="top-header">
+      <button class="back-btn-top" onclick="endStudy()">← 戻る</button>
+      <h1 id="study-mode-title">学習中</h1>
+    </div>
     <div class="progress-bar" id="progress-text">1 / 10</div>
     <div class="card-container" onclick="onCardTap()">
       <span class="status-badge" id="card-status">未学習</span>
@@ -184,9 +215,17 @@ textarea {
 
   <!-- ===== Import ===== -->
   <div id="screen-import" class="screen hidden">
-    <h1>単語をインポート</h1>
+    <div class="top-header">
+      <button class="back-btn-top" onclick="showScreen('home')">← 戻る</button>
+      <h1>単語をインポート</h1>
+    </div>
+    <h2>方法1: ファイルから読み込み</h2>
+    <p class="hint">iCloud Drive 等に保存した JSON ファイルを選んで一括取り込み。</p>
+    <button class="secondary" onclick="document.getElementById('import-file-input').click()">📁 JSONファイルを選択</button>
+    <input type="file" id="import-file-input" accept=".json,application/json,text/plain" style="display:none">
+
+    <h2>方法2: 貼り付け</h2>
     <p class="hint">Claudeに以下のプロンプトと一緒にスクショを送り、返ってきたJSON配列をここに貼り付けて「取り込む」を押してください。重複は自動でスキップされます。</p>
-    <h2>Claudeへのプロンプト例</h2>
     <div class="code">このスクリーンショットから熟語を抽出し、以下のJSON配列形式で出力してください。説明文不要、JSONのみ。
 
 [
@@ -197,7 +236,6 @@ textarea {
     "example": "例文（あれば）"
   }
 ]</div>
-    <h2>JSONを貼り付け</h2>
     <textarea id="import-text" placeholder='[
   {"word": "意気投合", "reading": "いきとうごう", "meaning": "気持ちがぴったり合うこと"}
 ]'></textarea>
@@ -210,18 +248,25 @@ textarea {
 
   <!-- ===== Export ===== -->
   <div id="screen-export" class="screen hidden">
-    <h1>データをエクスポート</h1>
+    <div class="top-header">
+      <button class="back-btn-top" onclick="showScreen('home')">← 戻る</button>
+      <h1>データをエクスポート</h1>
+    </div>
     <p class="hint">単語データと進捗を含む全データのJSONです。バックアップとして保存しておくと、ブラウザのデータが消えても復元できます。</p>
     <textarea id="export-text" readonly></textarea>
     <div class="button-group">
       <button onclick="copyExport()">コピー</button>
+      <button class="secondary" onclick="downloadExport()">ファイルとして保存</button>
       <button class="secondary" onclick="showScreen('home')">戻る</button>
     </div>
   </div>
 
   <!-- ===== List ===== -->
   <div id="screen-list" class="screen hidden">
-    <h1>単語一覧</h1>
+    <div class="top-header">
+      <button class="back-btn-top" onclick="showScreen('home')">← 戻る</button>
+      <h1>単語一覧 <span id="list-count" style="font-size:13px;color:#888;font-weight:normal"></span></h1>
+    </div>
     <div class="filter-tabs" id="filter-tabs">
       <button class="filter-tab active" data-filter="all" onclick="setListFilter('all')">全て</button>
       <button class="filter-tab" data-filter="weak" onclick="setListFilter('weak')">苦手</button>
@@ -230,12 +275,14 @@ textarea {
       <button class="filter-tab" data-filter="mastered" onclick="setListFilter('mastered')">マスター</button>
     </div>
     <div id="list-items"></div>
-    <button class="secondary back-btn" onclick="showScreen('home')">戻る</button>
   </div>
 
   <!-- ===== Settings ===== -->
   <div id="screen-settings" class="screen hidden">
-    <h1>設定</h1>
+    <div class="top-header">
+      <button class="back-btn-top" onclick="showScreen('home')">← 戻る</button>
+      <h1>設定</h1>
+    </div>
     <h2>データのリセット</h2>
     <p class="hint">「進捗のみリセット」: 苦手/マスター等の状態だけリセットして単語は残します。<br>「全データを削除」: 単語も進捗も全部消えます。バックアップ推奨。</p>
     <div class="button-group">
@@ -410,6 +457,8 @@ function startStudy(mode) {
     return;
   }
   session = {deck, index: 0, mode};
+  const titles = {all: '全部やる', weak: '苦手だけ', unseen: '未学習だけ'};
+  document.getElementById('study-mode-title').textContent = titles[mode] || '学習中';
   showScreen('study');
   renderCard();
 }
@@ -498,6 +547,20 @@ function copyExport() {
   }
 }
 
+function downloadExport() {
+  const data = document.getElementById('export-text').value;
+  const blob = new Blob([data], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const date = new Date().toISOString().slice(0, 10);
+  a.href = url;
+  a.download = 'spi-jukugo-backup-' + date + '.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 // === List ===
 function setListFilter(f) {
   listFilter = f;
@@ -517,6 +580,9 @@ function renderList() {
   if (listFilter !== 'all') {
     words = words.filter(w => getStatus(w.id) === listFilter);
   }
+  // Update count badge
+  const countEl = document.getElementById('list-count');
+  if (countEl) countEl.textContent = '(' + words.length + '語)';
   if (words.length === 0) {
     container.innerHTML = '<p class="hint">該当する単語がありません</p>';
     return;
@@ -527,11 +593,24 @@ function renderList() {
     const div = document.createElement('div');
     div.className = 'list-item status-' + status;
     div.innerHTML =
-      '<div class="li-word">' + escapeHtml(w.word) + '<span class="li-reading">' + escapeHtml(w.reading) + '</span></div>' +
-      '<div class="li-meaning">' + escapeHtml(w.meaning) + '</div>' +
-      '<div class="li-stats">' + labels[status] + (p ? ' ・ 正答 ' + p.correct + '/' + p.attempts : '') + '</div>';
+      '<div class="li-content">' +
+        '<div class="li-word">' + escapeHtml(w.word) + '<span class="li-reading">' + escapeHtml(w.reading) + '</span></div>' +
+        '<div class="li-meaning">' + escapeHtml(w.meaning) + '</div>' +
+        '<div class="li-stats">' + labels[status] + (p ? ' ・ 正答 ' + p.correct + '/' + p.attempts : '') + '</div>' +
+      '</div>' +
+      '<button class="li-delete" data-id="' + escapeHtml(w.id) + '">削除</button>';
     container.appendChild(div);
   }
+}
+
+function deleteWord(id) {
+  const word = state.words.find(w => w.id === id);
+  if (!word) return;
+  if (!confirm('「' + word.word + '」を削除しますか？\n進捗データも一緒に削除されます。')) return;
+  state.words = state.words.filter(w => w.id !== id);
+  delete state.progress[id];
+  saveData();
+  renderList();
 }
 
 function escapeHtml(s) {
@@ -561,6 +640,39 @@ function resetAll() {
 window.addEventListener('DOMContentLoaded', () => {
   loadData();
   showScreen('home');
+
+  // File import handler
+  const fileInput = document.getElementById('import-file-input');
+  if (fileInput) {
+    fileInput.addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        document.getElementById('import-text').value = ev.target.result;
+        doImport();
+      };
+      reader.onerror = function() {
+        const r = document.getElementById('import-result');
+        r.textContent = 'ファイルの読み込みに失敗しました';
+        r.classList.remove('hidden');
+        r.classList.add('error');
+      };
+      reader.readAsText(file);
+      e.target.value = ''; // reset so same file can be re-selected
+    });
+  }
+
+  // List delete event delegation
+  const listEl = document.getElementById('list-items');
+  if (listEl) {
+    listEl.addEventListener('click', function(e) {
+      if (e.target.classList.contains('li-delete')) {
+        const id = e.target.dataset.id;
+        if (id) deleteWord(id);
+      }
+    });
+  }
 });
 </script>
 </body>
