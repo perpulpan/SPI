@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SPI熟語">
+<meta name="theme-color" content="#3b82f6">
+<link rel="apple-touch-icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%233b82f6'/><text x='90' y='118' font-family='-apple-system,sans-serif' font-size='90' fill='white' text-anchor='middle' font-weight='700'>熟</text></svg>">
+<title>SPI熟語</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; padding: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+  background: #f5f5f7; color: #1a1a1a;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: contain;
+}
+body {
+  min-height: 100vh; min-height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.app { max-width: 640px; margin: 0 auto; padding: 16px; }
+.hidden { display: none !important; }
+.screen { padding-bottom: 32px; }
+
+h1 { font-size: 24px; margin: 8px 0 16px; font-weight: 700; }
+h2 { font-size: 18px; margin: 20px 0 12px; font-weight: 600; color: #444; }
+
+/* Stats */
+.stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 20px; }
+.stat {
+  background: white; padding: 12px 16px; border-radius: 12px;
+  display: flex; justify-content: space-between; align-items: center;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.stat-label { font-size: 14px; color: #555; }
+.stat-value { font-size: 22px; font-weight: 700; }
+.stat.unseen .stat-value { color: #6b7280; }
+.stat.weak .stat-value { color: #ef4444; }
+.stat.mastered .stat-value { color: #10b981; }
+.stat.total .stat-value { color: #3b82f6; }
+
+/* Buttons */
+button {
+  font-family: inherit; font-size: 16px; padding: 14px 16px;
+  border: none; border-radius: 12px;
+  background: #3b82f6; color: white; font-weight: 600;
+  cursor: pointer; width: 100%;
+  transition: opacity 0.15s, transform 0.05s;
+}
+button:active { opacity: 0.85; transform: scale(0.98); }
+button:disabled { background: #cbd5e1; color: #94a3b8; cursor: not-allowed; opacity: 1; transform: none; }
+button.secondary { background: white; color: #3b82f6; border: 1px solid #e2e8f0; }
+button.danger { background: #ef4444; }
+button.success { background: #10b981; }
+button.warning { background: #f59e0b; }
+
+.button-group { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+
+/* Study card */
+.card-container {
+  background: white; border-radius: 16px; padding: 32px 24px; margin: 16px 0;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  min-height: 320px;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  text-align: center; position: relative;
+  cursor: pointer;
+}
+.card-word { font-size: 48px; font-weight: 700; letter-spacing: 0.02em; margin: 16px 0; line-height: 1.2; }
+.card-reading { font-size: 20px; color: #555; margin-bottom: 20px; }
+.card-meaning { font-size: 18px; line-height: 1.6; margin-bottom: 12px; max-width: 400px; }
+.card-example { font-size: 14px; color: #666; max-width: 400px; line-height: 1.5; margin-top: 8px; }
+.card-hint { color: #94a3b8; font-size: 13px; margin-top: 16px; }
+.status-badge {
+  position: absolute; top: 12px; right: 12px;
+  font-size: 11px; padding: 4px 10px; border-radius: 12px; font-weight: 600;
+}
+.status-unseen { background: #f3f4f6; color: #6b7280; }
+.status-weak { background: #fee2e2; color: #dc2626; }
+.status-mastered { background: #d1fae5; color: #059669; }
+.status-normal { background: #dbeafe; color: #2563eb; }
+
+.progress-bar { text-align: center; margin: 8px 0 0; color: #666; font-size: 14px; font-weight: 600; }
+
+.answer-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* Import/Export */
+textarea {
+  width: 100%; font-family: 'SF Mono', Consolas, monospace; font-size: 13px;
+  padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px;
+  background: white; min-height: 180px; resize: vertical;
+  margin-bottom: 12px;
+}
+.hint { font-size: 13px; color: #666; margin: 8px 0 12px; line-height: 1.6; }
+.code {
+  font-family: 'SF Mono', Consolas, monospace; background: #1e293b; color: #e2e8f0;
+  padding: 12px; border-radius: 8px; font-size: 12px;
+  white-space: pre-wrap; overflow-x: auto; margin: 8px 0 12px; line-height: 1.5;
+}
+.result-msg {
+  padding: 12px; background: #ecfdf5; border-radius: 8px;
+  font-size: 14px; margin: 8px 0 12px; color: #065f46;
+  border: 1px solid #a7f3d0;
+}
+.result-msg.error { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+
+/* List */
+.list-item {
+  background: white; padding: 12px 16px; border-radius: 10px; margin-bottom: 8px;
+  border-left: 4px solid #e5e7eb;
+}
+.list-item.status-weak { border-left-color: #ef4444; }
+.list-item.status-mastered { border-left-color: #10b981; }
+.list-item.status-unseen { border-left-color: #9ca3af; }
+.list-item.status-normal { border-left-color: #3b82f6; }
+.li-word { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+.li-reading { font-size: 14px; color: #666; font-weight: normal; margin-left: 8px; }
+.li-meaning { font-size: 14px; color: #444; margin-bottom: 4px; line-height: 1.5; }
+.li-stats { font-size: 12px; color: #888; }
+
+.back-btn { margin-top: 16px; }
+
+.filter-tabs { display: flex; gap: 6px; margin-bottom: 12px; overflow-x: auto; padding-bottom: 4px; }
+.filter-tab {
+  flex: 0 0 auto; padding: 6px 12px; border-radius: 16px;
+  background: white; border: 1px solid #e2e8f0;
+  font-size: 13px; font-weight: 500; width: auto; color: #444;
+}
+.filter-tab.active { background: #3b82f6; color: white; border-color: #3b82f6; }
+.filter-tab:active { opacity: 1; transform: none; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== Home ===== -->
+  <div id="screen-home" class="screen">
+    <h1>SPI熟語</h1>
+    <div class="stats">
+      <div class="stat total"><span class="stat-label">全</span><span class="stat-value" id="stat-total">0</span></div>
+      <div class="stat weak"><span class="stat-label">苦手</span><span class="stat-value" id="stat-weak">0</span></div>
+      <div class="stat unseen"><span class="stat-label">未学習</span><span class="stat-value" id="stat-unseen">0</span></div>
+      <div class="stat mastered"><span class="stat-label">マスター</span><span class="stat-value" id="stat-mastered">0</span></div>
+    </div>
+    <div class="button-group">
+      <button id="btn-all" onclick="startStudy('all')">📚 全部やる</button>
+      <button id="btn-weak" class="warning" onclick="startStudy('weak')">🔥 苦手だけやる</button>
+      <button id="btn-unseen" class="secondary" onclick="startStudy('unseen')">✨ 未学習だけやる</button>
+    </div>
+    <h2>データ管理</h2>
+    <div class="button-group">
+      <button class="secondary" onclick="showScreen('import')">単語をインポート</button>
+      <button class="secondary" onclick="showScreen('export')">データをエクスポート</button>
+      <button class="secondary" onclick="showScreen('list')">単語一覧</button>
+      <button class="secondary" onclick="showScreen('settings')">設定</button>
+    </div>
+  </div>
+
+  <!-- ===== Study ===== -->
+  <div id="screen-study" class="screen hidden">
+    <div class="progress-bar" id="progress-text">1 / 10</div>
+    <div class="card-container" onclick="onCardTap()">
+      <span class="status-badge" id="card-status">未学習</span>
+      <div class="card-word" id="card-word"></div>
+      <div id="card-details" class="hidden">
+        <div class="card-reading" id="card-reading"></div>
+        <div class="card-meaning" id="card-meaning"></div>
+        <div class="card-example" id="card-example"></div>
+      </div>
+      <div class="card-hint" id="card-hint">タップで意味を表示</div>
+    </div>
+    <div class="button-group">
+      <button id="reveal-btn" onclick="reveal()">意味を見る</button>
+      <div id="answer-btns" class="answer-btns hidden">
+        <button class="danger" onclick="answer(false)">✗ 間違えた</button>
+        <button class="success" onclick="answer(true)">○ 正解</button>
+      </div>
+      <button class="secondary" onclick="endStudy()">セッション終了</button>
+    </div>
+  </div>
+
+  <!-- ===== Import ===== -->
+  <div id="screen-import" class="screen hidden">
+    <h1>単語をインポート</h1>
+    <p class="hint">Claudeに以下のプロンプトと一緒にスクショを送り、返ってきたJSON配列をここに貼り付けて「取り込む」を押してください。重複は自動でスキップされます。</p>
+    <h2>Claudeへのプロンプト例</h2>
+    <div class="code">このスクリーンショットから熟語を抽出し、以下のJSON配列形式で出力してください。説明文不要、JSONのみ。
+
+[
+  {
+    "word": "熟語（漢字）",
+    "reading": "ひらがな読み",
+    "meaning": "意味（30字以内）",
+    "example": "例文（あれば）"
+  }
+]</div>
+    <h2>JSONを貼り付け</h2>
+    <textarea id="import-text" placeholder='[
+  {"word": "意気投合", "reading": "いきとうごう", "meaning": "気持ちがぴったり合うこと"}
+]'></textarea>
+    <div id="import-result" class="result-msg hidden"></div>
+    <div class="button-group">
+      <button onclick="doImport()">取り込む</button>
+      <button class="secondary" onclick="showScreen('home')">戻る</button>
+    </div>
+  </div>
+
+  <!-- ===== Export ===== -->
+  <div id="screen-export" class="screen hidden">
+    <h1>データをエクスポート</h1>
+    <p class="hint">単語データと進捗を含む全データのJSONです。バックアップとして保存しておくと、ブラウザのデータが消えても復元できます。</p>
+    <textarea id="export-text" readonly></textarea>
+    <div class="button-group">
+      <button onclick="copyExport()">コピー</button>
+      <button class="secondary" onclick="showScreen('home')">戻る</button>
+    </div>
+  </div>
+
+  <!-- ===== List ===== -->
+  <div id="screen-list" class="screen hidden">
+    <h1>単語一覧</h1>
+    <div class="filter-tabs" id="filter-tabs">
+      <button class="filter-tab active" data-filter="all" onclick="setListFilter('all')">全て</button>
+      <button class="filter-tab" data-filter="weak" onclick="setListFilter('weak')">苦手</button>
+      <button class="filter-tab" data-filter="unseen" onclick="setListFilter('unseen')">未学習</button>
+      <button class="filter-tab" data-filter="normal" onclick="setListFilter('normal')">通常</button>
+      <button class="filter-tab" data-filter="mastered" onclick="setListFilter('mastered')">マスター</button>
+    </div>
+    <div id="list-items"></div>
+    <button class="secondary back-btn" onclick="showScreen('home')">戻る</button>
+  </div>
+
+  <!-- ===== Settings ===== -->
+  <div id="screen-settings" class="screen hidden">
+    <h1>設定</h1>
+    <h2>データのリセット</h2>
+    <p class="hint">「進捗のみリセット」: 苦手/マスター等の状態だけリセットして単語は残します。<br>「全データを削除」: 単語も進捗も全部消えます。バックアップ推奨。</p>
+    <div class="button-group">
+      <button class="warning" onclick="resetProgress()">進捗のみリセット</button>
+      <button class="danger" onclick="resetAll()">全データを削除</button>
+    </div>
+    <h2>アプリ情報</h2>
+    <p class="hint">SPI熟語 v1.0<br>データはこのブラウザの localStorage に保存されます。<br>定期的にエクスポートしてバックアップを取りましょう。</p>
+    <button class="secondary back-btn" onclick="showScreen('home')">戻る</button>
+  </div>
+
+</div>
+
+<script>
+// ==========================================
+// SPI熟語 - シンプル単語帳PWA
+// ==========================================
+
+const STORAGE_KEY = 'spi_jukugo_v1';
+
+// 起動時のサンプル単語（10語）
+const SAMPLE_WORDS = [
+  {word: "意気投合", reading: "いきとうごう", meaning: "互いの気持ちがぴったり合うこと", example: "初対面なのに意気投合した"},
+  {word: "一目瞭然", reading: "いちもくりょうぜん", meaning: "一目見ただけではっきりわかること", example: "違いは一目瞭然だ"},
+  {word: "我田引水", reading: "がでんいんすい", meaning: "自分に都合よく言ったり行ったりすること", example: "我田引水の議論をする"},
+  {word: "自業自得", reading: "じごうじとく", meaning: "自分の行いの結果を自分で受けること", example: "怠けた末の失敗は自業自得だ"},
+  {word: "切磋琢磨", reading: "せっさたくま", meaning: "互いに励まし合って向上すること", example: "仲間と切磋琢磨する"},
+  {word: "朝令暮改", reading: "ちょうれいぼかい", meaning: "命令や法律が頻繁に変わること", example: "朝令暮改の方針に振り回される"},
+  {word: "単刀直入", reading: "たんとうちょくにゅう", meaning: "前置きなしに本題に入ること", example: "単刀直入に言うと反対だ"},
+  {word: "因果応報", reading: "いんがおうほう", meaning: "善悪の行いに応じた報いがあること", example: "これは因果応報だ"},
+  {word: "換骨奪胎", reading: "かんこつだったい", meaning: "既存の作品を自分のものに作り変えること", example: "古典を換骨奪胎する"},
+  {word: "隔靴掻痒", reading: "かっかそうよう", meaning: "もどかしく思うようにいかないこと", example: "隔靴掻痒の感がある"}
+].map(w => ({...w, id: w.word + '_' + w.reading}));
+
+let state = {words: [], progress: {}};
+let session = {deck: [], index: 0, mode: 'all'};
+let listFilter = 'all';
+
+// === Data layer ===
+function makeId(word, reading) {
+  return word + '_' + reading;
+}
+
+function loadData() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      state.words = Array.isArray(parsed.words) ? parsed.words : [];
+      state.progress = (parsed.progress && typeof parsed.progress === 'object') ? parsed.progress : {};
+    } catch (e) {
+      console.error('load error', e);
+      state = {words: [], progress: {}};
+    }
+  }
+  if (state.words.length === 0) {
+    state.words = SAMPLE_WORDS.slice();
+    saveData();
+  }
+}
+
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+// === Status ===
+function getStatus(id) {
+  const p = state.progress[id];
+  if (!p || p.attempts === 0) return 'unseen';
+  const h = p.history || [];
+  if (h.length >= 5 && h.slice(-5).every(x => x === 'o')) return 'mastered';
+  if (p.lastResult === 'wrong') return 'weak';
+  if (p.attempts >= 3 && p.correct / p.attempts < 0.5) return 'weak';
+  return 'normal';
+}
+
+function getStats() {
+  const s = {total: state.words.length, weak: 0, unseen: 0, mastered: 0, normal: 0};
+  for (const w of state.words) s[getStatus(w.id)]++;
+  return s;
+}
+
+// === Answer recording ===
+function recordAnswer(id, correct) {
+  if (!state.progress[id]) {
+    state.progress[id] = {attempts: 0, correct: 0, wrong: 0, history: [], lastResult: null, lastSeen: null};
+  }
+  const p = state.progress[id];
+  p.attempts++;
+  if (correct) { p.correct++; p.history.push('o'); p.lastResult = 'correct'; }
+  else { p.wrong++; p.history.push('x'); p.lastResult = 'wrong'; }
+  if (p.history.length > 10) p.history = p.history.slice(-10);
+  p.lastSeen = new Date().toISOString();
+  saveData(); // 1問ごとに即保存（途中で終わってもOK）
+}
+
+// === Deck ===
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildDeck(mode) {
+  let ids = state.words.map(w => w.id);
+  if (mode === 'weak') ids = ids.filter(id => getStatus(id) === 'weak');
+  else if (mode === 'unseen') ids = ids.filter(id => getStatus(id) === 'unseen');
+  return shuffle(ids);
+}
+
+// === Import ===
+function importJson(text) {
+  let arr;
+  try { arr = JSON.parse(text); }
+  catch (e) { return {ok: false, msg: 'JSONの形式が正しくありません: ' + e.message}; }
+  if (!Array.isArray(arr)) return {ok: false, msg: 'JSON配列ではありません（[...]の形式にしてください）'};
+  let added = 0, skipped = 0, invalid = 0;
+  const existing = new Set(state.words.map(w => w.id));
+  for (const item of arr) {
+    if (!item || !item.word || !item.reading || !item.meaning) { invalid++; continue; }
+    const id = makeId(item.word, item.reading);
+    if (existing.has(id)) { skipped++; continue; }
+    state.words.push({
+      id,
+      word: String(item.word),
+      reading: String(item.reading),
+      meaning: String(item.meaning),
+      example: item.example ? String(item.example) : ''
+    });
+    existing.add(id);
+    added++;
+  }
+  saveData();
+  let msg = `${added}語を新規追加`;
+  if (skipped > 0) msg += ` / ${skipped}語は既存（重複スキップ）`;
+  if (invalid > 0) msg += ` / ${invalid}語は不正データ`;
+  return {ok: true, msg};
+}
+
+// === Screens ===
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  document.getElementById('screen-' + name).classList.remove('hidden');
+  window.scrollTo(0, 0);
+  if (name === 'home') renderHome();
+  else if (name === 'list') renderList();
+  else if (name === 'export') renderExport();
+  else if (name === 'import') {
+    document.getElementById('import-result').classList.add('hidden');
+  }
+}
+
+function renderHome() {
+  const s = getStats();
+  document.getElementById('stat-total').textContent = s.total;
+  document.getElementById('stat-weak').textContent = s.weak;
+  document.getElementById('stat-unseen').textContent = s.unseen;
+  document.getElementById('stat-mastered').textContent = s.mastered;
+  document.getElementById('btn-all').disabled = s.total === 0;
+  document.getElementById('btn-weak').disabled = s.weak === 0;
+  document.getElementById('btn-unseen').disabled = s.unseen === 0;
+}
+
+// === Study ===
+function startStudy(mode) {
+  const deck = buildDeck(mode);
+  if (deck.length === 0) {
+    alert('該当する単語がありません');
+    return;
+  }
+  session = {deck, index: 0, mode};
+  showScreen('study');
+  renderCard();
+}
+
+function renderCard() {
+  if (session.index >= session.deck.length) {
+    alert('セッション完了！お疲れさま。\n進捗は自動保存されています。');
+    showScreen('home');
+    return;
+  }
+  const id = session.deck[session.index];
+  const w = state.words.find(w => w.id === id);
+  document.getElementById('card-word').textContent = w.word;
+  document.getElementById('card-reading').textContent = w.reading;
+  document.getElementById('card-meaning').textContent = w.meaning;
+  document.getElementById('card-example').textContent = w.example ? '例: ' + w.example : '';
+  document.getElementById('card-details').classList.add('hidden');
+  document.getElementById('card-hint').classList.remove('hidden');
+  document.getElementById('reveal-btn').classList.remove('hidden');
+  document.getElementById('answer-btns').classList.add('hidden');
+  document.getElementById('progress-text').textContent = `${session.index + 1} / ${session.deck.length}`;
+  const status = getStatus(id);
+  const badge = document.getElementById('card-status');
+  badge.className = 'status-badge status-' + status;
+  badge.textContent = ({unseen: '未学習', weak: '苦手', mastered: 'マスター', normal: '通常'})[status];
+}
+
+function reveal() {
+  document.getElementById('card-details').classList.remove('hidden');
+  document.getElementById('card-hint').classList.add('hidden');
+  document.getElementById('reveal-btn').classList.add('hidden');
+  document.getElementById('answer-btns').classList.remove('hidden');
+}
+
+function onCardTap() {
+  if (document.getElementById('card-details').classList.contains('hidden')) {
+    reveal();
+  }
+}
+
+function answer(correct) {
+  const id = session.deck[session.index];
+  recordAnswer(id, correct);
+  session.index++;
+  renderCard();
+}
+
+function endStudy() {
+  if (confirm('セッションを終了しますか？\n（ここまでの進捗は自動保存されています）')) {
+    showScreen('home');
+  }
+}
+
+// === Import UI ===
+function doImport() {
+  const text = document.getElementById('import-text').value.trim();
+  const result = document.getElementById('import-result');
+  result.classList.remove('hidden', 'error');
+  if (!text) {
+    result.textContent = 'JSONを貼り付けてください';
+    result.classList.add('error');
+    return;
+  }
+  const r = importJson(text);
+  result.textContent = r.msg;
+  if (!r.ok) result.classList.add('error');
+  if (r.ok) document.getElementById('import-text').value = '';
+}
+
+// === Export UI ===
+function renderExport() {
+  document.getElementById('export-text').value = JSON.stringify(state, null, 2);
+}
+
+function copyExport() {
+  const ta = document.getElementById('export-text');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(ta.value).then(
+      () => alert('コピーしました'),
+      () => { ta.select(); document.execCommand('copy'); alert('コピーしました'); }
+    );
+  } else {
+    ta.select();
+    document.execCommand('copy');
+    alert('コピーしました');
+  }
+}
+
+// === List ===
+function setListFilter(f) {
+  listFilter = f;
+  document.querySelectorAll('.filter-tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.filter === f);
+  });
+  renderList();
+}
+
+function renderList() {
+  const container = document.getElementById('list-items');
+  container.innerHTML = '';
+  const labels = {unseen: '未学習', weak: '苦手', mastered: 'マスター', normal: '通常'};
+  let words = state.words.slice();
+  const order = {weak: 0, unseen: 1, normal: 2, mastered: 3};
+  words.sort((a, b) => order[getStatus(a.id)] - order[getStatus(b.id)]);
+  if (listFilter !== 'all') {
+    words = words.filter(w => getStatus(w.id) === listFilter);
+  }
+  if (words.length === 0) {
+    container.innerHTML = '<p class="hint">該当する単語がありません</p>';
+    return;
+  }
+  for (const w of words) {
+    const status = getStatus(w.id);
+    const p = state.progress[w.id];
+    const div = document.createElement('div');
+    div.className = 'list-item status-' + status;
+    div.innerHTML =
+      '<div class="li-word">' + escapeHtml(w.word) + '<span class="li-reading">' + escapeHtml(w.reading) + '</span></div>' +
+      '<div class="li-meaning">' + escapeHtml(w.meaning) + '</div>' +
+      '<div class="li-stats">' + labels[status] + (p ? ' ・ 正答 ' + p.correct + '/' + p.attempts : '') + '</div>';
+    container.appendChild(div);
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// === Settings ===
+function resetProgress() {
+  if (!confirm('進捗データをリセットしますか？\n（単語は残ります）')) return;
+  state.progress = {};
+  saveData();
+  alert('進捗をリセットしました');
+  showScreen('home');
+}
+
+function resetAll() {
+  if (!confirm('全データを削除しますか？\n単語も進捗も全て消えます。')) return;
+  if (!confirm('本当によろしいですか？\nこの操作は取り消せません。\nバックアップを取っていない場合、データは永久に失われます。')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  state = {words: [], progress: {}};
+  loadData();
+  alert('全データを削除しました（サンプル単語10語を再ロード）');
+  showScreen('home');
+}
+
+// === Init ===
+window.addEventListener('DOMContentLoaded', () => {
+  loadData();
+  showScreen('home');
+});
+</script>
+</body>
+</html>
